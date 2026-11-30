@@ -1,4 +1,4 @@
-package labs.cerberus.plugins.example.command
+package labs.cerberus.plugins.afk.command
 
 import labs.cerberus.ts.command.Command
 import labs.cerberus.ts.command.CommandExecutor

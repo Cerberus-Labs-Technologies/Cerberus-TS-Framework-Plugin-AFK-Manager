@@ -1,14 +1,14 @@
-package labs.cerberus.plugins.example
+package labs.cerberus.plugins.afk
 
-import labs.cerberus.plugins.example.command.GreetingCommand
-import labs.cerberus.plugins.example.listener.ConnectionListener
-import labs.cerberus.plugins.example.listener.ClientListener
-import labs.cerberus.plugins.example.listener.ChannelListener
-import labs.cerberus.plugins.example.web.ExampleController
+import labs.cerberus.plugins.afk.command.GreetingCommand
+import labs.cerberus.plugins.afk.listener.ChannelListener
+import labs.cerberus.plugins.afk.listener.ClientListener
+import labs.cerberus.plugins.afk.listener.ConnectionListener
+import labs.cerberus.plugins.afk.web.ExampleController
 import labs.cerberus.ts.plugin.JavaPlugin
 import labs.cerberus.ts.web.WebPage
 
-class ExamplePlugin : JavaPlugin() {
+class AFKPlugin : JavaPlugin() {
     override fun onEnable() {
         // Existing operator configuration is preserved across uploads and activations.
         saveDefaultConfig()

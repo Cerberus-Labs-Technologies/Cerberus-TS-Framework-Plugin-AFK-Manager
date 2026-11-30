@@ -1,4 +1,4 @@
-package labs.cerberus.plugins.example.listener
+package labs.cerberus.plugins.afk.listener
 
 import labs.cerberus.ts.event.*
 import java.util.logging.Logger

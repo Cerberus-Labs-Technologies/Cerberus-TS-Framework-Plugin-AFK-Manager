@@ -1,4 +1,4 @@
-package labs.cerberus.plugins.example.listener
+package labs.cerberus.plugins.afk.listener
 
 import labs.cerberus.ts.event.EventHandler
 import labs.cerberus.ts.event.Listener

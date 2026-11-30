@@ -1,4 +1,4 @@
-package labs.cerberus.plugins.example.web
+package labs.cerberus.plugins.afk.web
 
 import labs.cerberus.plugins.example.ExamplePlugin
 import labs.cerberus.ts.rest.RequestMapping
