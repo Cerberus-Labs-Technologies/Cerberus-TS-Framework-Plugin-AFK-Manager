@@ -1,160 +1,91 @@
-# Cerberus TS · Plugin Template
+# Cerberus AFK-Manager
 
-Ein startfertiges **Kotlin/JVM-Plugin** für [Cerberus TS](https://github.com/Cerberus-Labs-Technologies/Cerberus-TS-Framework) von **Cerberus Labs**. Aufbau und Syntax orientieren sich an Paper: `JavaPlugin`, `plugin.yml`, Commands, Listener und `config.yml`. Die API stammt aus `labs.cerberus.ts`; Minecraft-/Bukkit-Plugins sind nicht binärkompatibel.
+Kotlin-Plugin für [Cerberus TS](https://github.com/Cerberus-Labs-Technologies/Cerberus-TS-Framework), API 2.0, JDK 21. Verschiebt inaktive oder abwesende Voice-Clients in einen AFK-Channel und kann sie bei erneuter Aktivität zurückbringen. Entwickelt von Cerberus Labs.
 
-[**Eigenes Projekt aus der Vorlage erstellen**](https://github.com/new?template_name=Cerberus-TS-Framework-Plugin-Template&template_owner=Cerberus-Labs-Technologies)
+## Installation
 
-## In wenigen Schritten zum Plugin
+1. Unter **Actions → Build plugin → erfolgreicher Lauf → Artifacts** `plugin-Linux` oder `plugin-Windows` herunterladen und entpacken. Beide enthalten dasselbe JVM-Plugin für JDK 21.
+2. `afk-manager-1.0.0.jar` im Framework unter **Plugins** hochladen und aktivieren. Ein Neustart ist nicht nötig. Bei einem Update zuerst das alte Plugin deaktivieren/löschen; sein Datenverzeichnis bleibt erhalten.
+3. Nach spätestens zehn Sekunden ist der Manager aktiv. Standardmäßig nutzt er einen eindeutig benannten Channel `AFK`. Falls keiner existiert, legt er diesen als permanenten Channel an. Eine feste `channel.id` hat Vorrang; fehlt diese ID, meldet das Plugin einen Fehler und erstellt keinen Ersatz.
+4. Framework-eigene Musik-/Videobots und Query-Clients werden automatisch übersprungen. Externe Bots mit ihrer TeamSpeak-UID oder Servergruppe unter `ignore` ausnehmen.
 
-1. **Use this template → Create a new repository** wählen und das eigene Repository klonen.
-2. **JDK 21** installieren. Das Projekt als Gradle-Projekt öffnen, beispielsweise in IntelliJ IDEA.
-3. Plugin-Name, Version und Paket wie unten beschrieben anpassen.
-4. Bauen:
+Es werden keine vorhandenen Channels oder Gruppen bearbeitet oder gelöscht. Das Framework muss mindestens den veröffentlichten API-Stand `2.0.0-6be3006` unterstützen.
 
-   ```sh
-   ./gradlew build
-   ```
+## Verhalten
 
-   Unter Windows:
+- Ab **15 Minuten** TeamSpeak-Inaktivität oder bei gesetztem **Abwesend**-Status verschiebt der Manager den Client. Die Regel für deaktivierten Ton ist optional; ein stummes Mikrofon allein löst nichts aus.
+- Prüfung alle **10 Sekunden**, unabhängig von `events.poll.interval.ms` des Frameworks. Es wird `clientlist -uid -times -away -voice -groups` abgefragt. `client_idle_time` wird als Millisekunden verarbeitet; die Konfiguration verwendet Sekunden. Inaktivität ist die vom TeamSpeak-Server gemeldete Aktivität, keine systemweite Maus-/Tastaturerkennung.
+- Vor jedem Verschieben wird die aktuelle UID, Sitzung und Channel-Zugehörigkeit erneut geprüft. Fehlschläge betreffen nur den jeweiligen Client und werden frühestens nach 60 Sekunden erneut versucht. Der Webstatus zeigt Fehler an.
+- Automatische Rückkehr nach frühestens **30 Sekunden**, sobald alle aktivierten AFK-Auslöser aufgehoben sind. Fehlende Statusfelder werden nicht als Aktivität interpretiert. `return-on-activity: false` deaktiviert die automatische Rückkehr.
+- `!afk` bleibt manuell AFK bis zu `!back` oder einem manuellen Channelwechsel. `!back` kehrt auch bei deaktivierter Automatik zum gespeicherten Channel zurück. Nach einer Rückkehr oder einem erkannten manuellen Channelwechsel pausiert die Automatik für diesen Client 60 Sekunden.
+- Nur erfolgreich vom Plugin verschobene Clients erhalten einen Rückkehr-Channel. Bereits im AFK-Channel befindliche Nutzer werden nicht automatisch herausgezogen. Manuelle Channelwechsel werden respektiert. Fehlt der frühere Channel oder fehlen Move-Rechte, bleibt der Nutzer im AFK-Channel und der Fehler wird gemeldet.
+- Rückkehrdaten gelten für die aktuelle Verbindung. Nach Query-Neuverbindung, Plugin-Deaktivierung oder Bot-Neustart werden sie verworfen. Das Plugin verschiebt beim Ausschalten keine Benutzer; vorhandene AFK-Clients können ihren Channel manuell wechseln.
 
-   ```powershell
-   .\gradlew.bat build
-   ```
+## Konfiguration
 
-5. `build/libs/example-plugin-1.0.0.jar` im Cerberus-Webinterface unter **Plugins → Plugin hinzufügen** auswählen. **Nach dem Upload direkt aktivieren** aktiviert lassen und **Hochladen & aktivieren** wählen. Die Plugin-Verwaltung benötigt den aktuellen Framework-Stand mit Unterstützung für direkte Aktivierung.
-
-Das Template benötigt zum Bauen weder einen TeamSpeak-Server noch dessen Zugangsdaten. Die benötigte Compile-only-API wird öffentlich heruntergeladen; ein Framework-Checkout, Node.js, npm und GitHub-Tokens sind nicht erforderlich. Beim ersten Build werden Gradle und die Build-Abhängigkeiten geladen.
-
-## Was ist enthalten?
-
-```text
-src/main/kotlin/labs/cerberus/plugins/example/
-├── ExamplePlugin.kt                 # Lebenszyklus und Registrierung
-├── command/GreetingCommand.kt       # !example [Name], Alias !ex
-├── listener/ConnectionListener.kt   # Bot- und Verbindungsstatus
-├── listener/ClientListener.kt       # Join, Quit, Move, Gruppen
-├── listener/ChannelListener.kt      # Channels und Serveränderungen
-└── web/ExampleController.kt         # Geschützte Plugin-API
-src/main/resources/
-├── plugin.yml                      # Wird beim Build mit Metadaten gefüllt
-├── config.yml                      # Default-Konfiguration
-└── web/                            # Optionale Webinterface-Seite
-src/test/kotlin/                    # Command- und JAR-Paketprüfungen
-```
-
-- `!example` begrüßt den Absender mit dessen Namen.
-- `!ex "Kotlin Welt"` verwendet den angegebenen Namen; Anführungszeichen verarbeitet das Framework.
-- `!example-reload` lädt die Konfiguration neu. Dafür ist das **Framework-Recht** `exampleplugin.reload` nötig; die lokale Bot-Konsole kann den Befehl ebenfalls verwenden. Ein TeamSpeak-Serveradmin erhält Framework-Rechte nicht automatisch. Siehe [Rechte und Befehle](https://github.com/Cerberus-Labs-Technologies/Cerberus-TS-Framework/blob/main/docs/plugins.md).
-- Die Seite **Beispiel-Plugin** zeigt Name, Version und Konfiguration. Ihre API liegt automatisch unter `/api/plugins/<plugin-id>/status` und erfordert einen passenden GET-Bearer-Token. Der Webinterface-Host stellt dem Plugin den Token zur Verfügung; keinen eigenen Token in JavaScript hinterlegen.
-- Ein optionales Scheduler-Beispiel kann mit `heartbeat.enabled: true` in `config.yml` aktiviert werden. Es schreibt alle 30 Sekunden einen Logeintrag.
-
-Die Web-Seite ist optional. Ohne aktiviertes Framework-Webinterface laufen Commands und Listener trotzdem. Zum Entfernen des Web-Beispiels den entsprechenden Registrierungsblock, das Paket `web` und die Web-Ressourcen entfernen; anschließend die Paketprüfungen entsprechend anpassen.
-
-## TeamSpeak-Events verwenden
-
-Die Vorlage registriert Client-, Channel- und Verbindungs-Listener in `onEnable()`. Alle Registrierungen werden beim Deaktivieren entfernt und bei erneuter Aktivierung neu angelegt.
-
-```kotlin
-@EventHandler
-fun onJoin(event: ClientJoinEvent) {
-    if (!event.client.isQueryClient) {
-        event.server.privateMessage(event.clientId, "Hallo ${event.client.nickname}!")
-    }
-}
-```
-
-Die enthaltenen Listener protokollieren Änderungen, ohne selbst Channels, Gruppen oder Clients zu verändern. Weitere Events umfassen Kick/Ban, Textnachrichten, Channel-Edit/Move/Delete und Serveränderungen. Die [Event-Dokumentation](https://github.com/Cerberus-Labs-Technologies/Cerberus-TS-Framework/blob/main/docs/events.md) beschreibt alle Typen und ihre Grenzen.
-
-Nickname-/Away-/Mute- und Gruppenänderungen liefert ServerQuery nicht vollständig als Push-Events. Dafür im **Framework**, nicht in der Plugin-Konfiguration, optional `events.poll.interval.ms=5000` setzen oder `CERBERUS_EVENTS_POLL_INTERVAL_MS=5000` verwenden und den Bot neu starten. Solche Events tragen `source == EventSource.OBSERVATION` und keinen erfundenen Verursacher. Der erste Snapshot erzeugt keine Änderungen. Schnelle Änderungen zwischen Abfragen können unbemerkt bleiben.
-
-Bei Quit/Move kann `event.client` unbekannt sein; dann `clientId` verwenden. Ein fehlendes `fromChannelId`, `reasonId` oder `invoker` bleibt null. Snapshots niemals zur Autorisierung wiederverwendeter Online-IDs benutzen; dafür aktuelle Serverdaten abfragen. Native TeamSpeak-Events sind bereits eingetreten und können nicht abgebrochen werden.
-
-## Eigenes Plugin benennen
-
-In `gradle.properties`:
-
-```properties
-pluginName=mein-plugin
-pluginGroup=de.meinteam.plugins
-pluginVersion=1.0.0
-pluginMainClass=de.meinteam.plugins.MeinPlugin
-```
-
-Danach:
-
-1. Paket und Hauptklasse in `src/main/kotlin` umbenennen und Imports anpassen. `pluginMainClass` muss auf die tatsächlich kompilierte Klasse zeigen.
-2. In `settings.gradle.kts` den Projektnamen ändern.
-3. In `src/main/resources/plugin.yml` Autor, Beschreibung, Commands, Aliase und Permissions anpassen. `name`, `version` und `main` werden aus den Gradle-Eigenschaften eingefügt.
-4. Bei geänderten Command-Namen die Registrierungen in `onEnable()`, Tests und Hinweise der Beispiel-Webseite anpassen.
-5. `./gradlew clean build` ausführen. Der JAR-Dateiname ergibt sich automatisch aus Plugin-Name und Version.
-
-Der Plugin-Name ist zugleich seine ID und sein Konfigurationsverzeichnis. Er muss mit einem Kleinbuchstaben beginnen; danach sind Kleinbuchstaben, Ziffern, Punkt, Unterstrich und Bindestrich erlaubt. Ein später geänderter Name wird als anderes Plugin behandelt.
-
-## Konfiguration und Lebenszyklus
-
-`saveDefaultConfig()` legt die gebündelte `config.yml` einmalig unter `data/plugins/<plugin-id>/config.yml` an. Vorhandene Betreiberwerte bleiben erhalten. Das Beispiel liest den Begrüßungstext bei jeder Befehlsausführung, sodass `reloadConfig()` sofort wirkt.
+Die Datei wird bei der ersten Aktivierung nach **`data/plugins/afk-manager/config.yml`** geschrieben (bei abweichendem Framework-Datenverzeichnis entsprechend dort). Bestehende Dateien werden bei Uploads nicht überschrieben. Neue Regeln werden über `!afkreload` oder den Button auf der Plugin-Webseite geladen; ungültige Werte lassen die laufenden Regeln unverändert.
 
 ```yaml
-greeting: 'Hallo {name}!'
-heartbeat:
-  enabled: false
+enabled: true
+channel:
+  id: 0
+  name: AFK
+  create-if-missing: true
+idle-seconds: 900
+move-when-away: true
+move-when-output-muted: false
+return-on-activity: true
+return-grace-seconds: 30
+check-interval-seconds: 10
+ignore:
+  channel-ids: []
+  server-group-ids: []
+  unique-ids: []
 ```
 
-- Initialisierung und Registrierungen gehören in `onEnable()`; im Konstruktor noch keine Framework-Dienste verwenden.
-- Bei direkter Aktivierung erstellt Cerberus eine neue Plugin-Instanz und ruft `onLoad()` und `onEnable()` auf.
-- Beim Deaktivieren läuft `onDisable()`. Framework-Commands, Listener, Tasks und Web-Registrierungen werden automatisch entfernt.
-- Eigene Executor, Sockets oder andere Ressourcen über `own(AutoCloseable)` zuordnen oder in `onDisable()` schließen. Eigene Threads müssen ihren Abbruch unterstützen.
-- `onDisable()` kann auch nach einer teilweise fehlgeschlagenen Initialisierung aufgerufen werden.
-- Plugin-Daten bleiben beim Löschen der JAR-Datei erhalten. Für Updates das alte Plugin im Webinterface löschen und das neue JAR hochladen.
-- Harte Abhängigkeiten mit `depend`, optionale Reihenfolge beim Start mit `softdepend` bzw. `loadbefore` in `plugin.yml` deklarieren. Harte Abhängigkeiten müssen vor direkter Aktivierung aktiv sein.
+`idle-seconds: 0` deaktiviert nur die Inaktivitätsregel; andernfalls sind 60–604800 Sekunden zulässig. Prüfintervalle: 5–300 Sekunden. `enabled: false` pausiert automatische Moves und `!afk`; `!back` bleibt verfügbar. Ausnahmen gelten für automatische Moves und `!afk`. Bei konfigurierten Gruppenausnahmen werden Clients ohne auswertbare Gruppenangabe vorsorglich übersprungen.
 
-Details: [Plugin-API und Lebenszyklus](https://github.com/Cerberus-Labs-Technologies/Cerberus-TS-Framework/blob/main/docs/plugins.md), [Webinterface-Erweiterungen](https://github.com/Cerberus-Labs-Technologies/Cerberus-TS-Framework/blob/main/docs/web.md).
+## Befehle und Rechte
 
-## API-Version und Abhängigkeiten
+| Befehl | Wirkung | Framework-Berechtigung |
+| --- | --- | --- |
+| `!afk` | Eigenen Client in den AFK-Channel verschieben | Keine zusätzliche |
+| `!back` / `!zurueck` | Zum vorherigen Channel zurückkehren | Keine zusätzliche |
+| `!afkstatus` | Zustand und aktuellen Fehler anzeigen | `afkmanager.admin` |
+| `!afkreload` | Konfiguration prüfen und neu laden | `afkmanager.admin` |
 
-Die Vorlage verwendet den festen Snapshot **`2.0.0-6be3006`**, passend zu Framework-Commit **`6be3006`**, API **2.0** und JDK **21**:
+Der Tabellenpräfix `!` entspricht dem Framework-Standard; bei geändertem Befehlspräfix gilt dieser. Die lokale Framework-Konsole kann `afkstatus` und `afkreload` ohne `!` ausführen. Persönliche Befehle benötigen einen verbundenen TeamSpeak-Client. Admin-Befehle nutzen das Framework-Rechtesystem, nicht automatisch eine gleichnamige TeamSpeak-Gruppe.
 
-Die neuen Event-Listener benötigen einen Framework-Build ab diesem Commit. Das Framework vor dem Upload des Plugins entsprechend aktualisieren.
+Der Query-Account benötigt `b_virtualserver_client_list`, ausreichende Channel-Abonnementrechte, `b_client_info_view` und genügend `i_client_move_power` für die jeweiligen Nutzer. Zur optionalen Erstellung des permanenten Channels zusätzlich `b_channel_create_permanent` sowie die vom Server verlangten Channel-Erstellungsrechte. Channel-Passwörter und Move-/Join-Beschränkungen können eine Rückkehr verhindern; ein bestehender ungeschützter AFK-Channel ist am einfachsten.
 
-[API-Snapshot und Prüfsummen](https://github.com/Cerberus-Labs-Technologies/Cerberus-TS-Framework/releases/tag/api-2.0.0-6be3006)
+## Webinterface
 
-Gradle bezieht das API-JAR über ein auf genau dieses Modul beschränktes Ivy-Repository aus den öffentlichen GitHub-Releases. `gradle/verification-metadata.xml` prüft SHA-256-Hashes der Abhängigkeiten; der Wrapper prüft zusätzlich seinen Gradle-Download. API-Quellen stehen für die IDE ebenfalls bereit. Es wird kein veränderlicher `main`-/`latest`-Stand eingebunden.
+Der Menüpunkt **AFK-Manager** zeigt Verbindung, Regeln, letzte Prüfung und die vom Plugin verschobenen Clients mit Grund und vorherigem Channel. Aktualisierung alle fünf Sekunden. Die Seite funktioniert auf Desktop und Mobilgeräten; das Plugin selbst funktioniert auch ohne aktiviertes Webinterface.
 
-Die API ist **compile-only**: Das Plugin-JAR enthält weder Framework-Klassen noch Kotlin-Laufzeit oder JUnit. Cerberus stellt diese Framework-/Kotlin-Klassen bereit. Zusätzliche eigene Laufzeitbibliotheken bei Bedarf gezielt schattieren und deren Lizenzen berücksichtigen; nicht das Framework oder Kotlin in das Plugin einbetten.
+| API | Zweck | Token-Scope |
+| --- | --- | --- |
+| `GET /api/plugins/afk-manager/status` | Status und verwaltete Sitzungen | `GET /api/plugins/*` |
+| `POST /api/plugins/afk-manager/status/reload` | Konfigurationsdatei neu laden | `POST /api/plugins/*` |
 
-Für ein API-Update `cerberusApiVersion` auf einen tatsächlich veröffentlichten kompatiblen Snapshot setzen, dessen Prüfsummen prüfen und anschließend die Gradle-Verifikationsmetadaten aktualisieren. Änderungen an diesen Metadaten überprüfen, statt Prüfungen abzuschalten. Derselbe Ablauf gilt bei Updates der Build-/Test-Abhängigkeiten:
+Beide Routen verwenden die Token-Authentifizierung des Frameworks. Der Web-Reload wird über den Token-Scope autorisiert, Chat-Adminbefehle über `afkmanager.admin`.
+
+## Build und Tests
 
 ```sh
-./gradlew --write-verification-metadata sha256 clean build verifyIdeSources
 ./gradlew clean build verifyIdeSources
 ```
 
-## IntelliJ und Quellcode-Downloads
+Unter Windows: `.\gradlew.bat clean build verifyIdeSources`. Ergebnis: `build/libs/afk-manager-1.0.0.jar`. Das JAR enthält keine Framework-, Kotlin- oder Testklassen; die Laufzeit stellt sie bereit. API-Abhängigkeit und Quellen sind auf einen veröffentlichten Snapshot mit SHA-256-Prüfung festgelegt.
 
-Das Projekt als Gradle-Projekt mit **JDK 21** importieren. Die Prüfsummendatei enthält auch die Quellen der Kotlin-/JetBrains- und Testbibliotheken, die IntelliJ zusätzlich zum normalen Build herunterlädt. `verifyIdeSources` lädt die Quellen der tatsächlich ausgewählten Compile-/Test-Abhängigkeiten und prüft sie mit denselben Regeln:
+JUnit prüft Regeln, Rückkehr, Ausnahmen, wiederverwendete Client-IDs, Wiederverbindung, Fehlerbehandlung, Befehle, Konfiguration und JAR-Paketierung. CI führt Build, Tests und IDE-Quellenprüfung auf Linux und Windows aus. IntelliJ: als Gradle-Projekt mit JDK 21 importieren, anschließend **Reload All Gradle Projects**.
 
-```sh
-./gradlew verifyIdeSources
-```
-
-Unter Windows `.\gradlew.bat verifyIdeSources` verwenden. Danach in IntelliJ **Reload All Gradle Projects** ausführen, falls noch ein Importfehler angezeigt wird.
-
-Wurde das Plugin aus einer älteren Template-Version erstellt, die neuen Einträge aus [`gradle/verification-metadata.xml`](gradle/verification-metadata.xml) übernehmen. Bei unveränderten Abhängigkeitsversionen kann die Datei vollständig ersetzt werden. Eigene bereits geprüfte Bibliotheken und deren Einträge beibehalten. Die Metadaten werden beim Erstellen eines Repositorys aus einer Vorlage nicht nachträglich synchronisiert.
-
-Bei neuen oder aktualisierten Abhängigkeiten Quellen und Build gemeinsam prüfen und die geänderten SHA-256-Einträge kontrollieren; der Aktualisierungsbefehl steht oben. Die Prüfung muss nicht deaktiviert werden. Der Quellen-Check ist separat vom normalen Build, wird aber auf beiden CI-Systemen ausgeführt. Eigene Bibliotheken ohne veröffentlichtes Quellen-JAR können nicht mit diesem Check aufgelöst werden und müssen gegebenenfalls gezielt von der Quellen-Auswahl ausgenommen werden.
-
-## Tests und GitHub Actions
+Zusätzlich lässt sich das gebaute JAR mit dem echten Framework und einem isolierten simulierten Query-Server prüfen:
 
 ```sh
-./gradlew test
+# JDK 21 und eine installierte Playwright-Laufzeit samt Chromium erforderlich.
+node tools/check-integration.mjs /pfad/zum/framework/build/install/cerberus-ts/lib /pfad/zum/framework/web/node_modules/@playwright/test/index.mjs
 ```
 
-Die Tests prüfen Absendernamen mit Sonderzeichen, Namen mit Leerzeichen, ungültige Argumente, wirksame Konfigurationsänderungen sowie die tatsächlich gebaute JAR-Datei. Fehlende Hauptklassen, unersetzte Metadaten, fehlende Ressourcen und versehentlich eingebettete Framework-/Testklassen werden erkannt. Die Tests benötigen keine Serververbindung.
+`JAVA_HOME` wählt das JDK; `CERBERUS_BROWSER` kann auf eine Chromium-Datei zeigen, `AFK_TEST_PORT` ändert den lokalen Testport 5181. Das Harness verbindet sich mit keinem externen TeamSpeak-Server. Es prüft Upload/Aktivierung, Regeln, Chatrechte und echte Chatbefehle, Rückkehr, Webanzeige, Tokenrechte, Reload und Deaktivierung. Ergebnisse: [Prüfprotokoll](docs/validation.md).
 
-Der Workflow **Build plugin** baut und testet auf Linux und Windows und prüft dort zusätzlich die IDE-Quellen. Unter **Actions → Build plugin → erfolgreicher Lauf → Artifacts** das Paket `plugin-Linux` oder `plugin-Windows` herunterladen und die enthaltene `.jar` im Webinterface hochladen. Das Artifact-ZIP selbst ist kein Plugin. Beide Builds erzeugen ein JVM-Plugin für JDK 21. Actions sind auf konkrete Commits gepinnt.
-
-Die Integration mit Upload, direkter Aktivierung, Plugin-Webseite und Lebenszyklus wurde zusätzlich geprüft: [Prüfprotokoll](docs/validation.md).
-
-## Lizenz
-
-MIT · Cerberus Labs. Weitere Hinweise: [NOTICE](NOTICE).
+MIT-Lizenz. Ausgangspunkt: Cerberus TS Plugin Template.

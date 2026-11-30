@@ -1,57 +1,55 @@
 {
-  "mode": "isolated-framework-fixture",
+  "mode": "isolated-real-framework",
   "frameworkCommit": "6be3006",
   "checks": [
     {
-      "name": "Built template JAR uploads and activates without restarting",
+      "name": "Plugin JAR uploads and enables in the real framework without restart",
       "passed": true
     },
     {
-      "name": "Plugin status API requires a token and supports read-only access",
+      "name": "Status is protected and read-only tokens cannot reload",
       "passed": true
     },
     {
-      "name": "Plugin web page renders real API data",
+      "name": "Chat permissions reject admin commands until permission is granted",
       "passed": true
     },
     {
-      "name": "Plugin page fits 1440px",
+      "name": "AFK and back commands move only the issuing voice client",
       "passed": true
     },
     {
-      "name": "Plugin page fits 768px",
+      "name": "Web page shows real AFK reasons and previous channels",
       "passed": true
     },
     {
-      "name": "Plugin page fits 390px",
+      "name": "AFK page fits 1440px",
       "passed": true
     },
     {
-      "name": "Plugin page fits 320px",
+      "name": "AFK page fits 768px",
       "passed": true
     },
     {
-      "name": "Reloaded operator configuration is exposed immediately",
+      "name": "AFK page fits 390px",
       "passed": true
     },
     {
-      "name": "Disabling unregisters routes and navigation",
+      "name": "AFK page fits 320px",
       "passed": true
     },
     {
-      "name": "Reactivation preserves operator configuration and restores web page",
+      "name": "Invalid reload leaves running settings untouched and recovery works",
       "passed": true
     },
     {
-      "name": "Deletion unloads template JAR and retains plugin data",
+      "name": "Automatically moved clients return when away and idle clear",
+      "passed": true
+    },
+    {
+      "name": "Disable removes web routes and cancels scans; re-enable preserves configuration",
       "passed": true
     }
   ],
-  "browserErrors": [],
-  "eventListenerProbe": {
-    "event": "ClientJoinEvent",
-    "source": "published explicitly by isolated harness; native wire mapping covered by framework tests",
-    "loadedTemplateListenerInvoked": true,
-    "removedAfterPluginDeletion": true
-  }
+  "browserErrors": []
 }

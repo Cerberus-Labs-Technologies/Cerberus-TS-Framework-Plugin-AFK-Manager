@@ -1,17 +1,14 @@
-# Template-Prüfung
+# AFK-Manager-Prüfung
 
-Geprüft am 30. November 2026 gegen Cerberus TS `6be3006` (API 2.0), JDK 21.
+Geprüft am 30. November 2026 mit JDK 21 gegen Cerberus TS `6be3006`, API-Snapshot `2.0.0-6be3006`.
 
-- Eigenständiger Build mit `./gradlew clean build` und aktiver SHA-256-Abhängigkeitsprüfung: sechs JUnit-Tests erfolgreich. Kein Framework-Checkout und keine TeamSpeak-Zugangsdaten nötig.
-- Das gebaute JAR wurde im echten Framework-Webinterface hochgeladen und ohne Neustart aktiviert. Die lokale Testinstanz verwendet einen simulierten TeamSpeak-Query-Server und greift auf keinen produktiven Server zu.
-- Plugin-API mit Token zugänglich, ohne Token gesperrt; ein Lesetoken kann das Plugin nicht deaktivieren.
-- Eigene Plugin-Seite mit tatsächlichen API-Daten; geprüft bei 1440, 768, 390 und 320 Pixel Breite. Keine Browserfehler.
-- Konsolenbefehle: `example` → `Hallo CONSOLE!`, `ex "Kotlin Welt"` → `Hallo Kotlin Welt!`, ungültige Argumente → Usage.
-- Betreiber-Konfiguration geändert, `example-reload` ausgeführt, danach `example Cerberus` → `Willkommen Cerberus.`.
-- Deaktivierung entfernt API und Navigation. Erneute Aktivierung stellt beides wieder her und erhält die Betreiber-Konfiguration. Löschen entfernt das Plugin, erhält aber sein Datenverzeichnis.
+- Eigenständiger Gradle-Build mit aktiver SHA-256-Abhängigkeitsprüfung und Quellen-JAR-Prüfung für 14 Abhängigkeiten.
+- 30 JUnit-Tests: AFK-Regeln, fehlende Statusfelder, automatische/manuelle Rückkehr, Ausnahmen, verlorene/recycelte Sitzungen, Pausieren, Konfigurationswechsel, Abschalten, einzelne Move-Fehlschläge und begrenzte Wiederholungen, Query-Abfragen und JAR-Paketierung.
+- Das tatsächlich gebaute JAR im echten Framework über die Upload-API installiert und ohne Neustart aktiviert; AFK-Channel angelegt, Away-/Idle-Clients verschoben, Query-Client, Framework-Musikbot und über die UID ausgeschlossenen externen Bot übersprungen.
+- Echte Framework-Chatverarbeitung: `!afkreload` ohne Adminrecht verweigert; nach Freigabe `!afkstatus` zugänglich; `!afk` und Alias `!zurueck` bewegen nur den Absender.
+- Browser: AFK-Gründe und frühere Channels aus echten Plugin-API-Daten, Desktop und 768/390/320 Pixel Breite, keine Browserfehler. Ungültiger Konfigurations-Reload behält die aktiven Regeln; korrigierte Datei lässt sich per Button laden.
+- API ohne Token gesperrt; Lesetoken kann Status lesen, aber nicht neu laden. Deaktivierung entfernt Routen/Navigation; erneute Aktivierung erhält die Konfigurationsdatei.
 
-Die elf Browserprüfungen sind in [integration-validation.json](integration-validation.json) festgehalten. Die wiederholbaren Command-/Paketprüfungen liegen unter `src/test/kotlin`; die Browserprüfung nutzt das separate lokale Test-Harness des Frameworks. Der GitHub-Workflow führt die eigenständigen Builds zusätzlich auf Linux und Windows aus.
+Die Integration verwendet einen lokalen simulierten TeamSpeak-Query-Server; kein Produktivserver wurde verändert. Das TeamSpeak-Protokoll wurde gegen die mit dem TS6-Server ausgelieferte ServerQuery-Hilfe für `clientlist`, `clientinfo`, `clientmove` und `channelcreate` abgeglichen. Ein Hör-/Voice-Test ist für dieses Query-Plugin nicht erforderlich. Auf einem echten TS6-Server steht der abschließende Test mit dem jeweiligen Query-Rechtesatz noch aus.
 
-Nach dem Update auf API `2.0.0-6be3006` erneut gebaut und über das Webinterface geladen: alle sechs Tests und elf Browserprüfungen erfolgreich. Zusätzlich im isolierten Harness ein `ClientJoinEvent` veröffentlicht: der neue Template-Listener protokolliert den Beitritt; nach dem Löschen reagiert er nicht mehr. Die echte Zuordnung vom Query-Datenstrom zu den typisierten Events prüft der Framework-Test `TeamSpeakEventsTest`.
-
-Nach dem IntelliJ-Quellenfehler zusätzlich `./gradlew clean build verifyIdeSources` mit aktiver Prüfsummenprüfung ausgeführt: sechs Tests erfolgreich und Quellen-JARs für 14 ausgewählte Abhängigkeiten geprüft. 13 fehlende Quellen-Prüfsummen ergänzt; bestehende Einträge unverändert. Der Quellen-Check ist in beiden CI-Builds (Linux und Windows) enthalten.
+Wiederholbar über `tools/AfkIntegration.java` und `tools/check-integration.mjs`, siehe README. Einzelprüfungen stehen in [integration-validation.json](integration-validation.json); JUnit-Berichte werden im CI als Build-Artefakt gespeichert.

@@ -1,6 +1,25 @@
-# {name} is replaced by the optional argument or the command sender's name.
-greeting: 'Hallo {name}!'
+# Automatisches Verschieben aktiv. !back funktioniert auch bei enabled: false.
+enabled: true
 
-# Optional scheduler example: log a heartbeat every 30 seconds.
-heartbeat:
-  enabled: false
+channel:
+  # Vorhandene Channel-ID bevorzugen. 0 = anhand des exakten Namens suchen.
+  id: 0
+  name: AFK
+  # Legt ausschließlich den fehlenden AFK-Channel permanent an.
+  create-if-missing: true
+
+# TeamSpeak liefert client_idle_time in Millisekunden; hier wird in Sekunden konfiguriert.
+# 900 = 15 Minuten. 0 deaktiviert nur die Inaktivitätsregel.
+idle-seconds: 900
+move-when-away: true
+move-when-output-muted: false
+return-on-activity: true
+return-grace-seconds: 30
+check-interval-seconds: 10
+
+# Externe Bots hier anhand ihrer UID oder Servergruppe ausnehmen.
+# Framework-Medienbots und Query-Clients werden immer übersprungen. Ausnahmen gelten auch für !afk.
+ignore:
+  channel-ids: []
+  server-group-ids: []
+  unique-ids: []

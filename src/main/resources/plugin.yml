@@ -3,14 +3,22 @@ version: "${pluginVersion}"
 main: "${pluginMainClass}"
 api-version: '2.0'
 author: Cerberus Labs
-description: Kotlin-Plugin-Template für Cerberus TS
+description: AFK-Manager mit Inaktivitätsprüfung, Rückkehr und Webstatus
 commands:
-  example:
-    description: Sendet eine konfigurierbare Begrüßung
-    usage: '<command> [Name]'
-    aliases: [ex]
-  example-reload:
-    description: Lädt die Plugin-Konfiguration neu
+  afk:
+    description: Verschiebt dich in den AFK-Channel
     usage: '<command>'
-    permission: exampleplugin.reload
-    permission-message: 'Dir fehlt die Berechtigung exampleplugin.reload.'
+  back:
+    description: Bringt dich in deinen vorherigen Channel zurück
+    usage: '<command>'
+    aliases: [zurueck]
+  afkstatus:
+    description: Zeigt den Zustand des AFK-Managers
+    usage: '<command>'
+    permission: afkmanager.admin
+    permission-message: 'Dir fehlt die Berechtigung afkmanager.admin.'
+  afkreload:
+    description: Lädt die AFK-Konfiguration neu
+    usage: '<command>'
+    permission: afkmanager.admin
+    permission-message: 'Dir fehlt die Berechtigung afkmanager.admin.'

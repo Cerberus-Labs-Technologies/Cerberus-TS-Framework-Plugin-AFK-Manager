@@ -1,25 +1,12 @@
 package labs.cerberus.plugins.afk.listener
 
+import labs.cerberus.plugins.afk.AfkManager
 import labs.cerberus.ts.event.EventHandler
 import labs.cerberus.ts.event.Listener
-import labs.cerberus.ts.event.StateChanged
 import labs.cerberus.ts.event.ServerConnectedEvent
 import labs.cerberus.ts.event.ServerDisconnectedEvent
-import java.util.logging.Logger
 
-class ConnectionListener(private val logger: Logger) : Listener {
-    @EventHandler
-    fun onConnected(event: ServerConnectedEvent) {
-        logger.info("TeamSpeak verbunden; Wiederverbindung: ${event.reconnect}")
-    }
-
-    @EventHandler
-    fun onDisconnected(event: ServerDisconnectedEvent) {
-        logger.info("TeamSpeak getrennt; beabsichtigt: ${event.intentional}")
-    }
-
-    @EventHandler
-    fun onStateChanged(event: StateChanged) {
-        logger.info("Bot-Status: ${event.previous} → ${event.current}")
-    }
+class ConnectionListener(private val manager: AfkManager) : Listener {
+    @EventHandler fun onConnected(event: ServerConnectedEvent) { manager.connectionChanged() }
+    @EventHandler fun onDisconnected(event: ServerDisconnectedEvent) { manager.connectionChanged() }
 }
